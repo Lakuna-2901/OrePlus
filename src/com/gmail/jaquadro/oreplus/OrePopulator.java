@@ -85,7 +85,7 @@ public class OrePopulator extends BlockPopulator {
                 int z = chunk.getZ() * 16 + random.nextInt(16);
 
                 if (rule.getIncludedBiomes().size() > 0) {
-                    Biome biome = world.getBiome(x, z);
+                    Biome biome = world.getBiome(x, y, z);
                     if (!rule.getIncludedBiomes().contains(biome))
                         continue;
                 }
@@ -114,7 +114,7 @@ public class OrePopulator extends BlockPopulator {
             if (!material.isBlockValid())
                 continue;
 
-            OPMaterial replacement = new OPMaterial(Material.STONE.getId());
+            OPMaterial replacement = new OPMaterial(Material.STONE);
             if (rule.getClearMaterial().isBlockValid())
                 replacement = rule.getClearMaterial();
 
@@ -124,20 +124,15 @@ public class OrePopulator extends BlockPopulator {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     if (rule.getIncludedBiomes().size() > 0) {
-                        Biome biome = world.getBiome(x, z);
+                        Biome biome = world.getBiome(x, starty, z);
                         if (!rule.getIncludedBiomes().contains(biome))
                             continue;
                     }
 
                     for (int y = starty; y < endy; y++) {
                         Block block = chunk.getBlock(x, y, z);
-                        if (block.getTypeId() == material.getBlockId()) {
-                            if (material.isDataValid() && block.getData() != (byte)material.getBlockData())
-                                continue;
-
-                            block.setTypeId(replacement.getBlockId());
-                            if (replacement.isDataValid())
-                                block.setData((byte)replacement.getBlockData());
+                        if (block.getType() == material.getMaterial()) {
+                            block.setType(replacement.getMaterial(), false); // no physics: populators must not trigger neighbor updates
                         }
                     }
                 }
@@ -187,9 +182,7 @@ public class OrePopulator extends BlockPopulator {
                                 if (xThresh * xThresh + yThresh * yThresh + zThresh * zThresh < 1.0D) {
                                     Block block = tryGetBlock(world, ix, iy, iz);
                                     if (block != null && block.getType() == Material.STONE) {
-                                        block.setTypeId(material.getBlockId());
-                                        if (material.isDataValid())
-                                            block.setData((byte)material.getBlockData());
+                                        block.setType(material.getMaterial(), false); // no physics: see above
                                     }
                                 }
                             }
@@ -205,9 +198,14 @@ public class OrePopulator extends BlockPopulator {
         int cx = x >> 4;
         int cz = z >> 4;
 
+        // Do NOT load neighboring chunks: loading them synchronously during
+        // populate() cascades chunk generation on the main thread, which in
+        // 1.21 stalls the server past the watchdog timeout (60s) and gets
+        // the server killed. Veins crossing a chunk border are simply
+        // clipped; the neighbor chunk places its own veins when it
+        // generates. This is the standard behavior of modern populators.
         if (!world.isChunkLoaded(cx, cz)) {
-            if (!world.loadChunk(cx, cz, false))
-                return null;
+            return null;
         }
 
         Chunk chunk = world.getChunkAt(cx, cz);

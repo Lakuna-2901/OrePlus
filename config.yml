@@ -26,7 +26,7 @@ default:
           min-height: 0
           max-height: 16
           probability: 0.25
-          biomes: [EXTREME_HILLS, JUNGLE_HILLS]
+          biomes: [WINDSWEPT_HILLS, SPARSE_JUNGLE]
     clear:
         - block: EMERALD_ORE
           enabled: false

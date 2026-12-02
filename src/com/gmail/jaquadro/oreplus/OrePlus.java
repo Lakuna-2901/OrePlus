@@ -53,7 +53,7 @@ public class OrePlus extends JavaPlugin
 
             if (_config.contains("verbose-startup") && _config.getBoolean("verbose-startup")) {
                 for (OreRule rule : _defaultGenRules)
-                    getLogger().info("  Generate Type " + rule.getMaterial().getBlockId() + ":" + rule.getMaterial().getBlockData());
+                    getLogger().info("  Generate Type " + rule.getMaterial().getMaterial());
             }
             return _defaultGenRules;
         }
@@ -79,7 +79,7 @@ public class OrePlus extends JavaPlugin
 
             if (_config.contains("verbose-startup") && _config.getBoolean("verbose-startup")) {
                 for (OreRule rule : _defaultGenRules)
-                    getLogger().info("  Clear Type " + rule.getMaterial().getBlockId() + ":" + rule.getMaterial().getBlockData());
+                    getLogger().info("  Clear Type " + rule.getMaterial().getMaterial());
             }
             return _defaultClearRules;
         }
